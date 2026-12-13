@@ -87,10 +87,15 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(appProperties.getCors().getAllowedOrigins());
+        List<String> normalizedOrigins = appProperties.getCors().getAllowedOrigins().stream()
+                .map(o -> o == null ? "" : o.trim().replaceAll("/+$", ""))
+                .filter(o -> !o.isEmpty())
+                .toList();
+        config.setAllowedOrigins(normalizedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Agent-Api-Key"));
         config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;

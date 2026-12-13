@@ -203,3 +203,49 @@ Add captured UI screenshots under `docs/screenshots/` for submission:
 - **Semantic Matching**: Disabled unless an external embedding API key is configured; when disabled, the engine relies on hybrid category/topic/keyword/domain matching and explicitly reports `semanticActive = false`.
 - **Feedback Learning**: Currently uses a bounded, explainable `tanh`-scaled heuristic (`[-8, +8]` points per category) rather than an offline ML learning-to-rank pipeline; future iterations can export `feedback` + `routing_results` logs to train a LightGBM/neural ranker.
 - **Horizontal Scaling**: Asynchronous routing currently uses Spring `@Async` (`routingExecutor`); for multi-node deployments, replace `NotificationDispatcher` with Kafka or RabbitMQ consumers.
+
+---
+
+## 14. Production Deployment (Vercel + Render + Managed Cloud MySQL 8)
+
+AgentConnect includes production deployment configurations:
+- [backend/src/main/resources/application-prod.yml](backend/src/main/resources/application-prod.yml) (`prod` Spring profile)
+- [backend/Dockerfile](backend/Dockerfile) (Java 21 multi-stage build)
+- [render.yaml](render.yaml) (Render service blueprint with `/api/health` check)
+- [frontend/vercel.json](frontend/vercel.json) (Vercel SPA routing rewrites)
+
+### Step 1: Managed Cloud MySQL 8 (Aiven / Railway / AWS RDS / DigitalOcean)
+1. Provision a **MySQL 8.x** instance and create database `agentconnect` (or enable database creation in your JDBC URL).
+2. Note the JDBC connection string (example with TLS):
+   `jdbc:mysql://<host>:<port>/agentconnect?useSSL=true&requireSSL=true&serverTimezone=UTC`
+   *(If your provider uses self-signed/managed certs without a custom truststore, use `sslMode=REQUIRED` or `useSSL=true&verifyServerCertificate=false` as documented by your MySQL host.)*
+3. On first boot, **Flyway** executes `V1__init_schema.sql` automatically (`spring.jpa.hibernate.ddl-auto=validate`).
+
+### Step 2: Deploy Backend on Render
+1. In **Render Dashboard**, choose **New → Web Service** (or **New → Blueprint** using `render.yaml`) and connect your GitHub repository.
+2. Settings (when creating manually):
+   - **Root Directory**: `backend`
+   - **Runtime**: `Docker` (uses `backend/Dockerfile`, Java 21)
+   - **Health Check Path**: `/api/health`
+   - Render automatically injects `PORT`; Spring Boot binds via `server.port=${PORT:8080}`.
+3. Configure **Environment Variables** in Render:
+   - `SPRING_PROFILES_ACTIVE=prod`
+   - `MYSQL_URL=jdbc:mysql://<host>:<port>/agentconnect?sslMode=REQUIRED&serverTimezone=UTC`
+   - `MYSQL_USERNAME=<db-username>`
+   - `MYSQL_PASSWORD=<db-password>`
+   - `JWT_SECRET=<random-32-plus-char-secret>`
+   - `CORS_ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app`
+   - `LLM_API_KEY=<optional-openai-compatible-key>` (omit for explicit `MOCK_DEMO` mode)
+   - `DEMO_SEED_ON_STARTUP=true` (set `false` after initial seeding if desired)
+4. Verify deployment by opening `https://<your-render-service>.onrender.com/api/health`.
+
+### Step 3: Deploy Frontend on Vercel
+1. In **Vercel Dashboard**, click **Add New → Project** and import your GitHub repository.
+2. Configure **Project Settings**:
+   - **Root Directory**: `frontend`
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. Add **Environment Variable** in Vercel:
+   - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api`
+4. Deploy. Update `CORS_ALLOWED_ORIGINS` on Render to match your exact Vercel production URL (and redeploy Render if changed).

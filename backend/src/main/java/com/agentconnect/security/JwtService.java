@@ -4,6 +4,8 @@ import com.agentconnect.config.AppProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -13,6 +15,8 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    private static final Logger log = LoggerFactory.getLogger(JwtService.class);
+
     private final AppProperties appProperties;
     private final SecretKey signingKey;
 
@@ -20,7 +24,7 @@ public class JwtService {
         this.appProperties = appProperties;
         String rawSecret = appProperties.getJwt().getSecret();
         if (rawSecret == null || rawSecret.isBlank()) {
-            // Generate an ephemeral HS256 key when JWT_SECRET is not set via environment variable
+            log.warn("JWT_SECRET environment variable is not set; using an ephemeral HS256 signing key. Set JWT_SECRET in production.");
             this.signingKey = Jwts.SIG.HS256.key().build();
         } else {
             if (rawSecret.length() < 32) {
