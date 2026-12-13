@@ -1,0 +1,72 @@
+# ==============================================================================
+# AgentConnect .gitignore
+# Covers Java, Spring Boot, Maven, React, Vite, Node.js, IntelliJ, VS Code, Windows
+# ==============================================================================
+
+# --- Environment Variables & Secrets (NEVER commit) ---
+.env
+.env.*
+!.env.example
+!frontend/.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# --- Java / Maven / Spring Boot ---
+target/
+backend/target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.log
+hs_err_pid*
+replay_pid*
+.apt_generated/
+.factorypath
+
+# --- Node.js / React / Vite ---
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# --- IntelliJ IDEA / Eclipse / VS Code ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.classpath
+.project
+.settings/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Windows & OS ---
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+
+# --- Local Unrelated Media / Temporary Files ---
+*.mp4
+*.tmp
+*.bak
+*.swp
